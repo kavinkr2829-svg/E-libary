@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E-Library</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:0 auto;padding:16px;background:#fff;color:#1a1a1a;line-height:1.5}
+button,input,select{font:inherit;padding:6px 10px;margin:3px}button{cursor:pointer}canvas{max-width:100%;border:1px solid #ccc}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;text-align:left;padding:6px}
+.note{background:#fff3cd;padding:8px 12px;border-radius:6px}.row{display:flex;flex-wrap:wrap;gap:12px}.row>div{flex:1;min-width:280px}</style></head>
+<body><h1>E-Library</h1>
+
+<p class="note">Web demo of the Java library. No server or database: data is saved only in this browser. Type any made-up name; there are no passwords.</p>
+<p><label>Student name <input id="u" value="student1"></label> <button id="reset">Reset demo</button></p>
+<p><input id="q" placeholder="Search by title"> <input id="n" placeholder="New book title"> <button id="add">Add book (admin)</button></p>
+<p id="msg" role="status"></p>
+<table><thead><tr><th>Title</th><th>Status</th><th>Waiting list</th><th></th></tr></thead><tbody id="list"></tbody></table>
+<h3>Recently returned</h3><ol id="ret"></ol>
+<script>
+const $=i=>document.getElementById(i),KEY='elib';
+const fresh=()=>({books:['Data Structures','Java Programming','Operating Systems'].map(t=>({title:t,by:null,wait:[]})),returned:[]});
+let db=fresh();try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function save(m){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}$('msg').textContent=m||'';draw()}
+function borrow(b,u){if(!b.by){b.by=u;return u+' borrowed '+b.title}if(b.by===u||b.wait.includes(u))return u+' already has or is waiting for this book';b.wait.push(u);return u+' added to the waiting list'}
+function give(b,u){if(b.by!==u)return 'No record of '+u+' borrowing '+b.title;db.returned.unshift(b.title);b.by=b.wait.shift()||null;return b.by?'Returned. Given to '+b.by:'Returned. Now available'}
+function draw(){const q=$('q').value.toLowerCase();$('list').replaceChildren(...db.books.filter(b=>b.title.toLowerCase().includes(q)).sort((a,b)=>a.title.localeCompare(b.title)).map(b=>{
+ const r=el('tr','');r.append(el('td',b.title),el('td',b.by?'Borrowed by '+b.by:'Available'),el('td',b.wait.join(', ')||'-'));const c=el('td','');
+ for(const [label,f] of [['Borrow',borrow],['Return',give]]){const k=el('button',label);k.onclick=()=>{const u=$('u').value.trim();save(u?f(b,u):'Enter a student name')};c.append(k)}r.append(c);return r}));
+ $('ret').replaceChildren(...db.returned.slice(0,10).map(t=>el('li',t)))}
+$('add').onclick=()=>{const t=$('n').value.trim();if(!t)return;if(db.books.some(b=>b.title.toLowerCase()===t.toLowerCase()))return save('That book is already listed');db.books.push({title:t,by:null,wait:[]});$('n').value='';save('Book added: '+t)};
+$('reset').onclick=()=>{db=fresh();save('Demo reset')};$('q').oninput=draw;draw();
+</script>
+<p><a href="https://github.com/kavinkr2829-svg/E-libary">Source code on GitHub</a></p></body></html>
